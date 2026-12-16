@@ -57,8 +57,8 @@ function checkInteractions() {
 
   for (const role of ['Poisoner', 'Cat']) {
     for (const found of [...wolves, ...others]) {
-      for (const rule of ['selector', 'random']) {
-        // A redirected attack can have a different source from the eligible wolf.
+      for (const rule of ['selector', '']) {
+        // Use distinct players to distinguish the source from a random attacking wolf.
         const game = room(role, 'Human', 'Werewolf');
         const [victim, source, wolf] = game.players;
         game.rule.poisonwolf = rule;
@@ -76,8 +76,82 @@ function checkInteractions() {
   }
 }
 
+function checkResistance() {
+  for (const role of ['Hero', 'Elder', 'ToughGuy']) {
+    for (const found of indirect) {
+      const game = room(role);
+      game.players[0].die(game, found);
+      assert.equal(game.players[0].found, found, role + ' / ' + found);
+    }
+    for (const found of attacks) {
+      const game = room(role, 'Human');
+      const [player, source] = game.players;
+      player.die(game, found, source.id);
+      assert.equal(player.dead, false, role + ' / ' + found);
+      if (role === 'Hero') {
+        assert.equal(player.flag.revealed, true);
+        assert.equal(player.flag.attackFound, found);
+      }
+      if (role !== 'ToughGuy') {
+        player.die(game, 'werewolf', source.id);
+        assert.equal(player.dead, true, role + ' only resists once');
+        continue;
+      }
+
+      // A second attack and a reload must not change the first cause or deadline.
+      player.die(game, 'dog', source.id);
+      player.midnightAlways(game);
+      assert.equal(player.dead, false);
+      player.sunrise(game);
+      const restored = room(player.serialize());
+      const survivor = restored.players[0];
+      survivor.die(restored, 'vampire');
+      assert.equal(survivor.dead, false);
+      survivor.midnightAlways(restored);
+      assert.equal(survivor.dead, true);
+      assert.equal(survivor.found, wolves.includes(found) ? 'werewolf' : found);
+      assert.equal(survivor.flag, null);
+    }
+  }
+
+  for (const flag of ['bitten', 'dying']) {
+    const game = room({ type: 'ToughGuy', flag });
+    const [player] = game.players;
+    if (flag === 'bitten') player.sunrise(game);
+    player.midnightAlways(game);
+    assert.equal(player.found, 'werewolf', 'legacy flag ' + flag);
+  }
+
+  const game = room('ToughGuy');
+  const [player] = game.players;
+  player.die(game, 'vampire');
+  player.sunrise(game);
+  player.die(game, 'punish');
+  player.midnightAlways(game);
+  assert.equal(player.found, 'punish');
+}
+
+function checkRedirectAfterAwakening() {
+  const game = room('Hero', 'Werewolf', 'Illusionist', 'Human');
+  game.players[0].awaken(game, 'count');
+  game.phase = 'night';
+  const [hero, wolf, illusionist, human] = game.players;
+  assert.ok(hero.isCmplType('HeroAwakened'));
+  illusionist.setTarget(hero.id);
+  game.werewolf_target = [{ from: wolf.id, to: human.id }];
+  game.midnight();
+  assert.equal(hero.dead, false);
+  assert.equal(hero.flag.attackFound, 'trickedWerewolf');
+  assert.equal(human.dead, false);
+  hero.die(game, 'dog');
+  assert.equal(hero.dead, true);
+}
+
+setTimeout(() => assert.fail('Timed out loading translations'), 15000);
 require('../server/libs/i18n.coffee').addResourceLoadCallback(() => {
   checkInteractions();
-  console.log('Attack interaction checks passed.');
+  checkResistance();
+  checkRedirectAfterAwakening();
+  console.log('Attack interaction and resistance checks passed.');
   process.exit(0); // The game module starts a periodic cleanup job.
 });
