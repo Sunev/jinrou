@@ -172,15 +172,13 @@ DIRECT_ATTACKS =
     trickedWerewolf:     {foxResistant: true, poisonTarget: "wolfRule"}
     vampire:             {guardable: true, poisonTarget: "attacker"}
     nineTailedFox:       {guardable: true, poisonTarget: "attacker"}
-    doomsdayYandere:     {guardable: true, poisonTarget: "attacker", bypassToughGuy: true}
+    doomsdayYandere:     {guardable: true, poisonTarget: "attacker"}
     landmineAssassinate: {guardable: true, foxResistant: true, poisonTarget: "attacker"}
     dog:                 {}
 
 Found =
     isDirectAttack: (found)->
         Object::hasOwnProperty.call DIRECT_ATTACKS, found
-    isToughGuyResistibleAttack: (found)->
-        Found.isDirectAttack(found) && !DIRECT_ATTACKS[found]?.bypassToughGuy
     # whether this is a guardable werewolf attack.
     isGuardableWerewolfAttack: (found)->
         Found.isNormalWerewolfAttack(found) && Found.isGuardableAttack(found)
@@ -5906,7 +5904,7 @@ class ToughGuy extends Player
     type:"ToughGuy"
     hasDeadResistance:->true
     checkDeathResistance:(game, found)->
-        return false unless Found.isToughGuyResistibleAttack found
+        return false unless Found.isDirectAttack found
         if Found.isNormalWerewolfAttack found
             game.addGuardLog @id, AttackKind.werewolf, GuardReason.tolerance
             found = "werewolf"

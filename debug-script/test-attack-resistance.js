@@ -39,14 +39,12 @@ function protectedHuman(type) {
 }
 
 const wolves = ['werewolf', 'trickedWerewolf'];
-const others = ['vampire', 'nineTailedFox', 'landmineAssassinate'];
-const attacks = [...wolves, ...others, 'dog'];
-const yandere = 'doomsdayYandere';
-const attackerTargeted = [...others, yandere];
+const attackerTargeted = ['vampire', 'nineTailedFox', 'landmineAssassinate', 'doomsdayYandere'];
+const attacks = [...wolves, ...attackerTargeted, 'dog'];
 const indirect = ['werewolf2', 'vampire2', 'trap', 'poison', 'punish', 'gmpunish'];
 
 function checkInteractions() {
-  for (const found of [...attacks, yandere, ...indirect]) {
+  for (const found of [...attacks, ...indirect]) {
     const game = room('Fox', protectedHuman('TrapGuarded'), 'Human', 'Werewolf');
     const [fox, guarded, attacker, wolf] = game.players;
     fox.die(game, found, attacker.id);
@@ -80,12 +78,12 @@ function checkInteractions() {
 
 function checkResistance() {
   for (const role of ['Hero', 'Elder', 'ToughGuy']) {
-    for (const found of role === 'ToughGuy' ? [...indirect, yandere] : indirect) {
+    for (const found of indirect) {
       const game = room(role);
       game.players[0].die(game, found);
       assert.equal(game.players[0].found, found, role + ' / ' + found);
     }
-    for (const found of role === 'ToughGuy' ? attacks : [...attacks, yandere]) {
+    for (const found of attacks) {
       const game = room(role, 'Human');
       const [player, source] = game.players;
       player.die(game, found, source.id);
