@@ -163,26 +163,50 @@ FormType =
     optional: 'optional'
     # 任意（1回のみ）
     optionalOnce: 'optionalOnce'
-# utility for founds
+
+# 按死因（found）登记袭击规则。以下三个布尔字段均可省略，默认 false。
+#   directAttack：主动袭击 英雄长老硬汉
+#   guardable：护卫可以挡住，也可触发陷阱师、武士的护卫反击。
+#   foxResistant：普通妖狐、吸血姬的袭击耐性可以挡住。
+#   catRevenge：猫又或九命妖猫因该死因死亡时，如何选择连坐对象。
+#     "random"（默认）从生存者中随机选一人；"attacker" 选仍存活的出刀者。
+#     "wolfRule" 按房规选出刀者或随机一名仍存活且能袭击的人狼；"none" 不连坐。
+DEATH_RULES =
+    werewolf:            {directAttack: true, guardable: true, foxResistant: true, catRevenge: "wolfRule"}
+    trickedWerewolf:     {directAttack: true, foxResistant: true, catRevenge: "wolfRule"}
+    vampire:             {directAttack: true, guardable: true, catRevenge: "attacker"}
+    nineTailedFox:       {directAttack: true, guardable: true, catRevenge: "none"}
+    doomsdayYandere:     {directAttack: true, guardable: true, catRevenge: "attacker"}
+    landmineAssassinate: {directAttack: true, guardable: true, foxResistant: true, catRevenge: "attacker"}
+    dog:                 {directAttack: true}
+    gmpunish:            {catRevenge: "none"}
+
 Found =
+    isDirectAttack: (found)->
+        DEATH_RULES[found]?.directAttack == true
     # whether this is a guardable werewolf attack.
     isGuardableWerewolfAttack: (found)->
-        found in ["werewolf"]
+        Found.isNormalWerewolfAttack(found) && Found.isGuardableAttack(found)
     # whether this is a guardable attack.
     isGuardableAttack:(found)->
-        found in ["vampire", "nineTailedFox", "doomsdayYandere", "landmineAssassinate"] || Found.isGuardableWerewolfAttack(found)
+        DEATH_RULES[found]?.guardable == true
     # whether this is a werewolf attack.
     isNormalWerewolfAttack: (found)->
         found in ["werewolf", "trickedWerewolf"]
     # whether foxes resist this attack.
     isFoxResistantAttack: (found)->
-        Found.isNormalWerewolfAttack(found) || found == "landmineAssassinate"
+        DEATH_RULES[found]?.foxResistant == true
+    catRevenge: (found)->
+        DEATH_RULES[found]?.catRevenge ? "random"
     # whether this is any kind of werewolf attack.
     isWerewolfAttack: (found)->
         found in ["werewolf", "werewolf2", "trickedWerewolf"]
     # whether this is a vampire attack.
     isNormalVampireAttack: (found)->
         found == "vampire"
+
+canMakeDeadApostles = (pl)-> pl.isJobType("VampirePrincess") || pl.isJobType("VampireSpawn")
+isVampireFamily = (pl)-> pl.isJobType("Vampire") || pl.isJobType("Dracula") || canMakeDeadApostles(pl)
 
 # getAttributeで使用可能なattr
 PlayerAttribute =
@@ -3487,6 +3511,12 @@ class Player
         p.scapegoat=obj.scapegoat
         p.will=obj.will
         p.flag=obj.flag
+        # Migrate pre-refactor ToughGuy flags at the save boundary.
+        if obj.type == "ToughGuy"
+            if p.flag == "bitten"
+                p.flag = {bittenBy: "werewolf"}
+            else if p.flag == "dying"
+                p.flag = {dyingFrom: "werewolf"}
         p.winner=obj.winner
         p.originalType=obj.originalType
         p.originalJobname=obj.originalJobname
@@ -4075,16 +4105,23 @@ class Hero extends Human
     sunset:(game)-> @awaken game, "count" if @shouldAwakenByCount game
     hasDeadResistance:->true
     checkDeathResistance:(game, found, from)->
-        if !@flag?.attackResisted && found in ["werewolf", "nineTailedFox", "doomsdayYandere", "vampire"]
+        if !@flag?.attackResisted && Found.isDirectAttack(found)
             flag = @getHeroFlag()
             flag.revealed = true
             flag.attackResisted = true
             flag.attackFound = found
             flag.attackFrom = from
             @setFlag flag
-            game.addGuardLog @id, AttackKind.werewolf, GuardReason.tolerance if Found.isGuardableWerewolfAttack found
-            game.splashjobinfo [game.getPlayer @id]
-            splashlog game.id, game, {mode:"skill", to:@id, comment: game.i18n.t "roles:Hero.resist", {name: @name}}
+            if Found.isGuardableWerewolfAttack found
+                game.addGuardLog @id, AttackKind.werewolf, GuardReason.tolerance
+            top = game.getPlayer @id
+            if top?
+                game.splashjobinfo [top]
+            log =
+                mode:"skill"
+                to:@id
+                comment: game.i18n.t "roles:Hero.resist", {name: @name}
+            splashlog game.id, game, log
             return true
         false
 class Werewolf extends Player
@@ -5050,20 +5087,18 @@ class Poisoner extends Player
     hasDeadlyWeapon:->true
     dying:(game,found,from)->
         super
-        # 埋毒者の逆襲
+        # 猫又の逆襲
         canbedead = game.players.filter (x)->!x.dead    # 生きている人たち
-        if Found.isNormalWerewolfAttack found
-            # 噛まれた場合は狼のみ
-            if game.rule.poisonwolf == "selector"
-                # 襲撃者を道連れにする
-                canbedead = canbedead.filter (x)->x.id==from
-            else
-                canbedead=canbedead.filter (x)->x.isWerewolf() && x.isAttacker()
-        else if found in ["vampire", "nineTailedFox"]
-            canbedead=canbedead.filter (x)->x.id==from
-        else if found in ["landmineAssassinate", "doomsdayYandere"]
-            # 襲撃者本人を道連れにする
-            canbedead=canbedead.filter (x)->x.id==from
+        revenge = Found.catRevenge found
+        if revenge == "wolfRule" && game.rule.poisonwolf == "selector"
+            revenge = "attacker"
+        switch revenge
+            when "wolfRule"
+                canbedead = canbedead.filter (x)-> x.isWerewolf() && x.isAttacker()
+            when "attacker"
+                canbedead = canbedead.filter (x)-> x.id == from
+            when "none"
+                return
         return if canbedead.length==0
         r=Math.floor Math.random()*canbedead.length
         pl=canbedead[r] # 被害者
@@ -5892,30 +5927,29 @@ class ToughGuy extends Player
     type:"ToughGuy"
     hasDeadResistance:->true
     checkDeathResistance:(game, found)->
+        return false unless Found.isDirectAttack found
         if Found.isNormalWerewolfAttack found
-            # 狼の襲撃に耐える
-            unless @flag?
-                @setFlag "bitten"
             game.addGuardLog @id, AttackKind.werewolf, GuardReason.tolerance
-            return true
-        return false
+            found = "werewolf"
+        unless @flag?
+            @setFlag {bittenBy: found}
+        true
     sunrise:(game)->
         super
-        if @flag=="bitten"
-            @setFlag "dying"   # 死にそう！
+        if @flag?.bittenBy?
+            @setFlag {dyingFrom: @flag.bittenBy}
     midnightAlways:(game)->
         # 能力無効化状態でも実行する処理
-        if @flag=="dying"
-            # 噛まれた次の夜だったら死亡
+        found = @flag?.dyingFrom
+        if found?
             @setFlag null
             unless @dead
-                @setDead true,"werewolf"
-
+                @setDead true, found
 class Elder extends Player
     type:"Elder"
     hasDeadResistance:->true
     checkDeathResistance:(game, found, from)->
-        if (Found.isNormalWerewolfAttack(found) || Found.isNormalVampireAttack(found) || found in ["nineTailedFox", "doomsdayYandere"]) && !@flag?
+        if !@flag? && Found.isDirectAttack(found)
             @setFlag "bitten"
             attacker = game.getPlayer from
             if attacker?
@@ -5926,7 +5960,6 @@ class Elder extends Player
                 splashlog game.id, game, log
             return true
         false
-
 class Cupid extends Player
     type:"Cupid"
     team:"Friend"
@@ -14299,12 +14332,10 @@ class TrapGuarded extends Complex
                         comment: game.i18n.t "roles:Trapper.gj", {guard: guard.name, name: @name}
                     splashlog game.id,game,log
             # 反撃する
-            canbedead=[]
-            ft=game.getPlayer from
-            if found in ["vampire", "nineTailedFox", "doomsdayYandere", "landmineAssassinate"]
-                canbedead=game.players.filter (x)->!x.dead && x.id==from
-            else
+            if Found.isGuardableWerewolfAttack found
                 canbedead=game.players.filter (x)->!x.dead && x.isWerewolf() && x.isAttacker()
+            else
+                canbedead=game.players.filter (x)->!x.dead && x.id==from
             if canbedead.length > 0
                 r=Math.floor Math.random()*canbedead.length
                 pl=canbedead[r] # 被害者
