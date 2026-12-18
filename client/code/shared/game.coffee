@@ -2,7 +2,7 @@ Shared=
     game:exports
 
 # 身代わりセーフティありのときの除外役職一覧
-exports.SAFETY_EXCLUDED_JOBS = SAFETY_EXCLUDED_JOBS = ["QueenSpectator","Princess","Spy2","Poisoner","Cat","Cupid","BloodyMary","Noble", "Lover", "Twin","Hunter","MadHunter","Idol","SnowLover","Raven","LunaticLover","HooliganGuard","HooliganAttacker","SantaClaus","Hanami","Duelist","Hero","Elder"]
+exports.SAFETY_EXCLUDED_JOBS = SAFETY_EXCLUDED_JOBS = ["QueenSpectator","Princess","Spy2","Poisoner","Cat","Cupid","BloodyMary","Noble", "Lover", "Twin","Hunter","MadHunter","Idol","SnowLover","Raven","LunaticLover","DoomsdayYandere","HooliganGuard","HooliganAttacker","SantaClaus","Hanami","Duelist","Hero","Elder"]
 # ------ 役職一覧
 # 基本役職
 exports.jobs=["Human","Werewolf","Diviner","Psychic","Madman","Guard","Couple","Fox",
@@ -59,7 +59,7 @@ exports.jobs=["Human","Werewolf","Diviner","Psychic","Madman","Guard","Couple","
 # 人狼パーティー
 "TinyGhost","Ninja","Twin","Dracula","VampireClan"
 # その他
-"RedHood","Baker","XianFox","LunaticLover"
+"RedHood","Baker","XianFox","LunaticLover","DoomsdayYandere"
 # 人狼放浪記
 "MadDog","CraftyWolf","Pumpkin","MadScientist","SpiritPossessed","Forensic","MementoDisposer",
 # 真紅の狼
@@ -131,7 +131,7 @@ exports.teams=teams=
     Werewolf:["Werewolf","Madman","BigWolf","Fanatic","HearMadman","Spy","WolfDiviner","Spy2","Sorcerer","LoneWolf","MinionSelector","WolfCub","WhisperingMad","WolfBoy","GreedyWolf","FascinatingWolf","SolitudeWolf","ToughWolf","ThreateningWolf","ObstructiveMad","PsychoKiller","CautiousWolf","Bomber","Ushinotokimairi","MadDog","Hypnotist","CraftyWolf","Pumpkin","MadScientist","MadHunter","MadCouple","EyesWolf","TongueWolf","BlackCat","LurkingMad","DecoyWolf","Satori","AbsoluteWolf","QueenOfNight","CurseWolf","IntuitionWolf","Faker","SealWolf","CynthiaWolf","NetherWolf","DarkWolf","SpaceWerewolfImposter","Acrobat","BloodWolf","Shadow","AttractiveWoman","DestroyCraziest","RainyBoy","MadDictator","DoubleHeadedWolf","SuperWerewolf","LastStandWolf","WerewolfDescendant","LandmineGirl"]
     Fox:["Fox","TinyFox","Immoral","Blasphemy","XianFox","NightRabbit","Trickster","VariationFox","Actress","HimeFox","NineTailedFox","SuperFox","Perfidious","Heretic","FoxMatchmaker"]
     Devil:["Devil"]
-    Friend:["Cupid","Lover","BadLady","Patissiere","SnowLover","LunaticLover","FoxMatchmaker"]
+    Friend:["Cupid","Lover","BadLady","Patissiere","SnowLover","LunaticLover","DoomsdayYandere","FoxMatchmaker"]
     Vampire:["Vampire","Dracula","VampireClan"]
     Cult:["CultLeader","Hierarch"]
     Raven:["Raven","Ascetic"]
@@ -150,7 +150,7 @@ exports.categories=
     Fox:["Fox","TinyFox","XianFox","NightRabbit","Trickster","VariationFox","Actress","HimeFox","NineTailedFox","SuperFox","FoxMatchmaker"]
     Immoral:["Immoral","Blasphemy","Perfidious","Heretic"]
     # sort by teams （恋人陣営、単独陣営、その他、変化系その他、変化系村人陣営）
-    Others:["Cupid","Lover","BadLady","Patissiere","SnowLover","LunaticLover","Devil","CultLeader","Hierarch","Vampire","Dracula","VampireClan","Raven","Ascetic","Hooligan","Lorelei","Bat","Tanner","Teruteru","Hoodlum","Shishimai","Amanojaku","DarkClown","Oni","GoldOni","Duelist","FrontOni","BackOni","ResidualHaunting","ButaOtoko"]
+    Others:["Cupid","Lover","BadLady","Patissiere","SnowLover","LunaticLover","DoomsdayYandere","Devil","CultLeader","Hierarch","Vampire","Dracula","VampireClan","Raven","Ascetic","Hooligan","Lorelei","Bat","Tanner","Teruteru","Hoodlum","Shishimai","Amanojaku","DarkClown","Oni","GoldOni","Duelist","FrontOni","BackOni","ResidualHaunting","ButaOtoko"]
     Switching:["Stalker","Copier","Doppleganger","DualPersonality","OccultMania","Cursed","BloodyMary","Phantom","Thief","Dreamer"]
     # Special category for "no category"
     None:[
@@ -705,13 +705,16 @@ exports.jobrules=[
     ]
   }
 ]
+exports.isQuantumRule = isQuantumRule = (name)->
+    name in ["特殊规则.量子人狼", "特殊规则.量子人狼（妖狐）"]
+
 # ルールオブジェクトを得る
 getruleobj=(name)->
     # オブジェクトから探す
-    if name=="特殊规则.量子人狼"
+    if isQuantumRule name
         # 特殊だ!
         return {
-            name:"量子人狼"
+            name:name.split(".")[1]
             rule:null
             suggestedNight:{
                 max:60
@@ -730,7 +733,7 @@ getruleobj=(name)->
     null
 # 规则関数を得る
 exports.getrulefunc=(name)->
-    if name=="内部利用.量子人狼"
+    if name in ["内部利用.量子人狼", "内部利用.量子人狼（妖狐）"]
         # 量子人狼のときは
         return (number)->
             ret={}
@@ -747,6 +750,7 @@ exports.getrulefunc=(name)->
                             if number>=30
                                 ret.Werewolf++
             ret.Diviner=1   #占い
+            ret.Fox=1 if name=="内部利用.量子人狼（妖狐）"
             ret
 
     # ほかはオブジェクトから探す
@@ -1142,6 +1146,8 @@ exports.jobinfo=
             color:"#f6ceff"
         LunaticLover:
             color:"#b30000"
+        DoomsdayYandere:
+            color:"#9e164b"
     Devil:
         color:"#735f9e"
         Devil:
@@ -1294,7 +1300,7 @@ exports.new_rules=[
                     id: 'decider'
                     defaultChecked: false
                     value: '1'
-                    disabled:(rule)->rule.casting=="特殊规则.量子人狼"
+                    disabled:(rule)->isQuantumRule rule.casting
             }
             {
                 type: 'item'
@@ -1303,7 +1309,7 @@ exports.new_rules=[
                     id:"authority"
                     defaultChecked: false
                     value:"1"
-                    disabled:(rule)->rule.casting=="特殊规则.量子人狼"
+                    disabled:(rule)->isQuantumRule rule.casting
             }
             {
                 type: 'item'
@@ -1312,7 +1318,7 @@ exports.new_rules=[
                     id:"deathnote"
                     defaultChecked: false
                     value:"1"
-                    disabled:(rule)->rule.casting=="特殊规则.量子人狼"
+                    disabled:(rule)->isQuantumRule rule.casting
             }
             {
                 type: 'item'
@@ -1321,7 +1327,7 @@ exports.new_rules=[
                     id:"wolfminion"
                     defaultChecked: false
                     value:"1"
-                    disabled:(rule)->rule.casting=="特殊规则.量子人狼"
+                    disabled:(rule)->isQuantumRule rule.casting
             }
             {
                 type: 'item'
@@ -1330,7 +1336,7 @@ exports.new_rules=[
                     id:"drunk"
                     defaultChecked: false
                     value:"1"
-                    disabled:(rule)->rule.casting=="特殊规则.量子人狼"
+                    disabled:(rule)->isQuantumRule rule.casting
             }
             {
                 type: 'item'
@@ -1874,7 +1880,7 @@ exports.new_rules=[
         type: 'group'
         label:
             id: 'quantum'
-            visible:(rule)->rule.casting=="特殊规则.量子人狼"
+            visible:(rule)->isQuantumRule rule.casting
         items:[
             {
                 type: 'item'

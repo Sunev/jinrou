@@ -41,22 +41,24 @@ function protectedHuman(type) {
 const wolves = ['werewolf', 'trickedWerewolf'];
 const others = ['vampire', 'nineTailedFox', 'landmineAssassinate'];
 const attacks = [...wolves, ...others, 'dog'];
+const yandere = 'doomsdayYandere';
+const attackerTargeted = [...others, yandere];
 const indirect = ['werewolf2', 'vampire2', 'trap', 'poison', 'punish', 'gmpunish'];
 
 function checkInteractions() {
-  for (const found of [...attacks, ...indirect]) {
+  for (const found of [...attacks, yandere, ...indirect]) {
     const game = room('Fox', protectedHuman('TrapGuarded'), 'Human', 'Werewolf');
     const [fox, guarded, attacker, wolf] = game.players;
     fox.die(game, found, attacker.id);
     assert.equal(fox.dead, ![...wolves, 'landmineAssassinate'].includes(found), found);
     guarded.die(game, found, attacker.id);
-    assert.equal(guarded.dead, !['werewolf', ...others].includes(found), found);
+    assert.equal(guarded.dead, !['werewolf', ...attackerTargeted].includes(found), found);
     assert.equal(wolf.found === 'trap', found === 'werewolf', found);
-    assert.equal(attacker.found === 'trap', others.includes(found), found);
+    assert.equal(attacker.found === 'trap', attackerTargeted.includes(found), found);
   }
 
   for (const role of ['Poisoner', 'Cat']) {
-    for (const found of [...wolves, ...others]) {
+    for (const found of [...wolves, ...attackerTargeted]) {
       for (const rule of ['selector', '']) {
         // Use distinct players to distinguish the source from a random attacking wolf.
         const game = room(role, 'Human', 'Werewolf');
@@ -78,12 +80,12 @@ function checkInteractions() {
 
 function checkResistance() {
   for (const role of ['Hero', 'Elder', 'ToughGuy']) {
-    for (const found of indirect) {
+    for (const found of role === 'ToughGuy' ? [...indirect, yandere] : indirect) {
       const game = room(role);
       game.players[0].die(game, found);
       assert.equal(game.players[0].found, found, role + ' / ' + found);
     }
-    for (const found of attacks) {
+    for (const found of role === 'ToughGuy' ? attacks : [...attacks, yandere]) {
       const game = room(role, 'Human');
       const [player, source] = game.players;
       player.die(game, found, source.id);
