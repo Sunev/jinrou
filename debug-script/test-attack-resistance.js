@@ -39,8 +39,9 @@ function protectedHuman(type) {
 }
 
 const wolves = ['werewolf', 'trickedWerewolf'];
-const attackerTargeted = ['vampire', 'nineTailedFox', 'landmineAssassinate', 'doomsdayYandere'];
-const attacks = [...wolves, ...attackerTargeted, 'dog'];
+const attackerTargeted = ['vampire', 'landmineAssassinate', 'doomsdayYandere'];
+const guardableNonWolf = [...attackerTargeted, 'nineTailedFox'];
+const attacks = [...wolves, ...guardableNonWolf, 'dog'];
 const indirect = ['werewolf2', 'vampire2', 'trap', 'poison', 'punish', 'gmpunish'];
 
 function checkInteractions() {
@@ -50,9 +51,9 @@ function checkInteractions() {
     fox.die(game, found, attacker.id);
     assert.equal(fox.dead, ![...wolves, 'landmineAssassinate'].includes(found), found);
     guarded.die(game, found, attacker.id);
-    assert.equal(guarded.dead, !['werewolf', ...attackerTargeted].includes(found), found);
+    assert.equal(guarded.dead, !['werewolf', ...guardableNonWolf].includes(found), found);
     assert.equal(wolf.found === 'trap', found === 'werewolf', found);
-    assert.equal(attacker.found === 'trap', attackerTargeted.includes(found), found);
+    assert.equal(attacker.found === 'trap', guardableNonWolf.includes(found), found);
   }
 
   for (const role of ['Poisoner', 'Cat']) {
@@ -68,7 +69,14 @@ function checkInteractions() {
         assert.equal(source.dead, !hitWolf, found);
       }
     }
-    for (const found of ['dog', 'gmpunish', 'punish']) {
+    for (const found of ['nineTailedFox', 'gmpunish']) {
+      const game = room(role, 'Human', 'Werewolf');
+      const [victim, source, wolf] = game.players;
+      victim.die(game, found, source.id);
+      assert.equal(victim.dead, true, found);
+      assert.equal(source.dead || wolf.dead, false, found + ' must not trigger revenge');
+    }
+    for (const found of ['dog', 'punish']) {
       const game = room(role, 'Human');
       game.players[0].die(game, found);
       assert.equal(game.players[1].found, 'poison', found);
