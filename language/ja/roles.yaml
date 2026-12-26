@@ -218,6 +218,11 @@ jobname:
   DarkPsychic: '黑暗灵媒师'
   Itako: '潮来巫女'
   Hero: '英雄'
+  FoxHunter: '殉狐者'
+  Comrade: '共斗者'
+  HeavyGuard: '重骑士'
+  Wolfmaniac: '狼人迷'
+  SlimeGirl: '史莱姆娘'
 
   # Name of special subjobs.
   GameMaster: '游戏管理员'
@@ -311,6 +316,10 @@ Guard:
   select: '{{name}} 守护了 {{target}}。'
   # Log of GJ
   gj: '{{guard}} 成功守护了 {{name}}。'
+
+# HeavyGuard
+HeavyGuard:
+  armorBroken: '铠甲已损坏，从今晚起无法再进行护卫。'
 
 # Poisoner
 Poisoner:
@@ -1118,6 +1127,10 @@ Duelist:
   # Become a enemy.
   become: '{{target}} 与 {{name}} 开始决斗了。'
 
+Comrade:
+  select: '{{name}} 选择了 {{target}} 作为共斗者。'
+  become: '{{name}} 与 {{target}} 成为了盟友。'
+
 MementoDisposer:
   select: '{{name}} 整理了 {{target}} 的遗物。'
   resultYes: '{{name}} 整理遗物时，在 {{target}} 的遗物中发现了能够致人死命的凶器。'
@@ -1288,6 +1301,10 @@ Enemy:
   # jobname of Enemy
   jobname: '宿敌（{{jobname}}）'
 
+SharedFoe:
+  name: '盟友'
+  jobname: '盟友（{{jobname}}）'
+
 LoreleiFamilia:
   name: '罗蕾莱眷属'
   jobname: '罗蕾莱眷属（{{jobname}}）'
@@ -1338,3 +1355,7 @@ SuperFox:
   select: '{{name}} 诅咒了 {{target}}。'
   # Affected by threatening.
   affected: '{{name}} 被诅咒影响，今夜无法发动能力。'
+
+SlimeGirl:
+  result: '今天似乎有史莱姆附着在 {{names}} 身上。'
+  resultNone: '今天似乎没有人沾上史莱姆。'
