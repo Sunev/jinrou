@@ -110,7 +110,9 @@ jobinfo:
     gamblerStock: '现在持有{{number}}票'
     bonds: '与 {{names}} 缔结了羁绊'
     targets: '你的目标是 {{names}}'
+    sharedFoeTargets: '你们共同的目标是 {{names}}'
     enemies: '你的宿敌是 {{names}}'
+    sharedFoes: '盟友是 {{names}}'
     spaceWerewolfImposters: '同伴的诈欺师是 {{names}}'
     # Both Perfidious and Heretic are listed here, and the label is
     # unified to "Perfidious" even when the viewer is a Heretic.

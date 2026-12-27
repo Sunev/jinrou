@@ -318,7 +318,9 @@ exports.start=(roomid)->
                             gamblerStock: obj.gamblerStock
                             bonds: obj.bonds
                             targets: obj.targets
+                            sharedFoeTargets: obj.sharedFoeTargets
                             enemies: obj.enemies
+                            sharedFoes: obj.sharedFoes
                             spaceWerewolfImposters: obj.spaceWerewolfImposters
                         }
                     else
