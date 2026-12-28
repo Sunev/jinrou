@@ -3511,12 +3511,12 @@ class Player
         p.scapegoat=obj.scapegoat
         p.will=obj.will
         p.flag=obj.flag
-        # Migrate pre-refactor ToughGuy flags at the save boundary.
-        if obj.type == "ToughGuy"
+        # Complex wrappers inherit the main job's type but restore their own flag.
+        if p.type == "ToughGuy"
             if p.flag == "bitten"
-                p.flag = {bittenBy: "werewolf"}
+                p.setFlag {bittenBy: "werewolf"}
             else if p.flag == "dying"
-                p.flag = {dyingFrom: "werewolf"}
+                p.setFlag {dyingFrom: "werewolf"}
         p.winner=obj.winner
         p.originalType=obj.originalType
         p.originalJobname=obj.originalJobname

@@ -139,6 +139,45 @@ function checkResistance() {
   assert.equal(player.found, 'punish');
 }
 
+function checkLegacyToughGuy() {
+  // Old saves store the main job's flag on every wrapper as well.
+  const wrap = (type, main, sub) => ({
+    type: 'Complex', id: '0', dead: false, flag: main.flag,
+    Complex_type: type, Complex_main: main, Complex_sub: sub,
+  });
+  const elder = { type: 'Elder', id: '0', dead: false, flag: 'bitten' };
+  for (const flag of ['bitten', 'dying']) {
+    const tough = { type: 'ToughGuy', id: '0', dead: false, flag };
+    const cult = wrap('CultMember', tough);
+    const expected = flag === 'bitten' ? { bittenBy: 'werewolf' } : { dyingFrom: 'werewolf' };
+    for (const save of [cult, wrap('Friend', cult), wrap('Chemical', tough, elder)]) {
+      const game = room(save);
+      const [player] = game.players;
+      assert.deepEqual(player.flag, expected);
+      assert.deepEqual(player.main.flag, expected);
+      if (flag === 'bitten') {
+        player.sunrise(game);
+        assert.equal(player.dead, false);
+      }
+      assert.deepEqual(player.flag, { dyingFrom: 'werewolf' });
+      assert.deepEqual(player.main.flag, player.flag);
+      game.midnight();
+      assert.equal(player.dead, true);
+      assert.equal(player.found, 'werewolf');
+      assert.equal(player.flag, null);
+      assert.equal(player.main.flag, null);
+      if (player.sub) assert.equal(player.sub.flag, 'bitten');
+    }
+
+    // A ToughGuy in the secondary slot must not migrate the Elder's own flag.
+    const [player] = room(wrap('Chemical', elder, cult)).players;
+    assert.equal(player.flag, 'bitten');
+    assert.equal(player.main.flag, 'bitten');
+    assert.deepEqual(player.sub.flag, expected);
+    assert.deepEqual(player.sub.main.flag, expected);
+  }
+}
+
 function checkRedirectAfterAwakening() {
   const game = room('Hero', 'Werewolf', 'Illusionist', 'Human');
   game.players[0].awaken(game, 'count');
@@ -159,6 +198,7 @@ setTimeout(() => assert.fail('Timed out loading translations'), 15000);
 require('../server/libs/i18n.coffee').addResourceLoadCallback(() => {
   checkInteractions();
   checkResistance();
+  checkLegacyToughGuy();
   checkRedirectAfterAwakening();
   console.log('Attack interaction and resistance checks passed.');
   process.exit(0); // The game module starts a periodic cleanup job.
