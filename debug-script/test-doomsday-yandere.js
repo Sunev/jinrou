@@ -11,7 +11,7 @@ require('coffee-script/register');
 
 const root = path.join(__dirname, '..');
 const shared = require('../client/code/shared/game.coffee');
-const source = fs.readFileSync(path.join(root, 'server/rpc/game/game.coffee'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'server/rpc/game/game.coffee'), 'utf8').replace(/\r\n/g, '\n');
 const i18n = require('i18next').createInstance();
 i18n.init({
   lng: 'ja', initImmediate: false, defaultNS: 'game',
