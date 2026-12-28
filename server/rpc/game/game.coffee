@@ -164,12 +164,12 @@ FormType =
     # 任意（1回のみ）
     optionalOnce: 'optionalOnce'
 
-# 按死因（found）登记袭击规则。以下三个布尔字段均可省略，默认 false。
-#   directAttack：主动袭击 英雄长老硬汉
+# 按死因（found）登记袭击规则。前三项为布尔值，默认 false。
+#   directAttack：英雄、长老、硬汉的耐性判定视为主动袭击。
 #   guardable：护卫可以挡住，也可触发陷阱师、武士的护卫反击。
-#   foxResistant：普通妖狐、吸血姬的袭击耐性可以挡住。
-#   catRevenge：猫又或九命妖猫因该死因死亡时，如何选择连坐对象。
-#     "random"（默认）从生存者中随机选一人；"attacker" 选仍存活的出刀者。
+#   foxResistant：妖狐和狐凭的袭击耐性可以挡住。
+#   catRevenge：埋毒者或猫又死亡时选择连坐对象的策略，默认 "random"。
+#     "random" 从生存者中随机选一人；"attacker" 选仍存活的出刀者。
 #     "wolfRule" 按房规选出刀者或随机一名仍存活且能袭击的人狼；"none" 不连坐。
 DEATH_RULES =
     werewolf:            {directAttack: true, guardable: true, foxResistant: true, catRevenge: "wolfRule"}
