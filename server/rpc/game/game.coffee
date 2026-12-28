@@ -178,7 +178,8 @@ DEATH_RULES =
     nineTailedFox:       {directAttack: true, guardable: true, catRevenge: "none"}
     doomsdayYandere:     {directAttack: true, guardable: true, catRevenge: "attacker"}
     landmineAssassinate: {directAttack: true, guardable: true, foxResistant: true, catRevenge: "attacker"}
-    dog:                 {directAttack: true}
+    # 犬和狂犬的袭击触发耐性，连坐仍沿用从所有生存者中随机选择的规则。
+    dog:                 {directAttack: true, catRevenge: "random"}
     gmpunish:            {catRevenge: "none"}
 
 Found =
