@@ -206,9 +206,6 @@ Found =
     isNormalVampireAttack: (found)->
         found == "vampire"
 
-canMakeDeadApostles = (pl)-> pl.isJobType("VampirePrincess") || pl.isJobType("VampireSpawn")
-isVampireFamily = (pl)-> pl.isJobType("Vampire") || pl.isJobType("Dracula") || canMakeDeadApostles(pl)
-
 # getAttributeで使用可能なattr
 PlayerAttribute =
     # ドラキュラに噛まれているフラグ
